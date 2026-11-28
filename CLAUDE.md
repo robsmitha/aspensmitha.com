@@ -44,7 +44,7 @@ If you are unsure, put it in Elysian and pass site-specific values in through co
 
 - `clientapp/`: Vue 3 + Vuetify + Vite, deployed to Azure Static Web Apps (www.aspensmithaphotography.com). Yarn. `yarn dev`, `yarn build` (runs `vue-tsc` first), `yarn lint`.
 - `server/`: .NET isolated Azure Functions host (`ElysianFunctions`). `dotnet build server/ElysianFunctions.csproj`.
-- `docs/plans/`: design docs and rollout runbooks. Read `docs/plans/placement-images-cdn.md` before touching image delivery.
+- `docs/plans/`: this site's own design docs. Read `docs/plans/placement-images-cdn.md` before touching image delivery. The plans for the shared platform this site runs on are in the `elysian-platform` repo, under `docs/plans/`.
 - `scripts/`: one-off SQL and PowerShell maintenance scripts.
 
 Admin API routes live under `/api/manage/...`, because `admin` is a reserved Functions route prefix.
