@@ -8,6 +8,11 @@
       <v-icon size="16" color="blush" class="mr-1">mdi-currency-usd</v-icon>
       <span>{{ formatPrice(session).replace('$', '') }}</span>
     </li>
+    <!-- Only while a deposit is taken online for the session; the cards leave it for the session's page -->
+    <li v-if="showLocation && session.depositCents" class="d-flex align-center">
+      <v-icon size="16" color="blush" class="mr-1">mdi-credit-card-outline</v-icon>
+      <span>{{ formatCents(session.depositCents) }} deposit {{ depositOnApproval(session) ? 'once approved' : 'to book' }}</span>
+    </li>
     <li v-if="showLocation && session.location" class="d-flex align-center session-meta__location">
       <v-icon size="16" color="blush" class="mr-1">mdi-map-marker-outline</v-icon>
       <span class="text-truncate" :title="session.location">{{ session.location }}</span>
@@ -16,8 +21,9 @@
 </template>
 
 <script setup lang="ts">
-import type { BookingSession } from '@/store/sessions'
+import { depositOnApproval, type BookingSession } from '@/store/sessions'
 import { formatDuration, formatPrice } from '@/utils/bookingFormat'
+import { formatCents } from '@/utils/bookingStatus'
 
 withDefaults(defineProps<{
   session: BookingSession

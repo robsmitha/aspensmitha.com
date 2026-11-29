@@ -27,7 +27,22 @@ export type BookingSession = {
   isBookable: boolean
   sortOrder: number
   coverPhoto: PortfolioPhoto | null
+  /**
+   * The deposit taken online for this session, in cents. Absent or null unless online deposits are switched
+   * on for the site and its payment account can take them: nothing about deposits shows without it.
+   */
+  depositCents?: number | null
+  /** "Required": paid to book. "AfterApproval": paid from a link the client is emailed once the booking is approved. */
+  depositMode?: string | null
 }
+
+/** The deposit a client pays on Stripe's page to book this session, in cents; null when none is */
+export const depositToBook = (session: Pick<BookingSession, 'depositCents' | 'depositMode'>): number | null =>
+  session.depositCents && session.depositMode === 'Required' ? session.depositCents : null
+
+/** The deposit a client is sent a link for once their request is approved, in cents; null when none is */
+export const depositOnApproval = (session: Pick<BookingSession, 'depositCents' | 'depositMode'>): number | null =>
+  session.depositCents && session.depositMode === 'AfterApproval' ? session.depositCents : null
 
 type State = {
   sessions: BookingSession[]

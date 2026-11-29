@@ -43,6 +43,7 @@ declare module 'vue-router/auto/routes' {
     '/about-me': RouteRecordInfo<'/about-me', '/about-me', Record<never, never>, Record<never, never>>,
     '/booking': RouteRecordInfo<'/booking', '/booking', Record<never, never>, Record<never, never>>,
     '/booking.[slug]': RouteRecordInfo<'/booking.[slug]', '/booking/:slug', { slug: ParamValue<true> }, { slug: ParamValue<false> }>,
+    '/booking.confirmed': RouteRecordInfo<'/booking.confirmed', '/booking/confirmed', Record<never, never>, Record<never, never>>,
     '/contact': RouteRecordInfo<'/contact', '/contact', Record<never, never>, Record<never, never>>,
     '/investment': RouteRecordInfo<'/investment', '/investment', Record<never, never>, Record<never, never>>,
     '/portfolio': RouteRecordInfo<'/portfolio', '/portfolio', Record<never, never>, Record<never, never>>,

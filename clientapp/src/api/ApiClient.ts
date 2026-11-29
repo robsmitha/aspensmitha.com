@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosResponse } from 'axios';
+import { previewHeadersFor } from '@/utils/paymentsPreview';
 
 type ApiResponse = {
   data: any | undefined,
@@ -92,9 +93,10 @@ class ApiClient {
       .join('\n');
   }
 
-  async getData(endpoint: string): Promise<ApiResponse> {
+  /** @param headers Sent as well as the usual ones, e.g. the token that names a booking */
+  async getData(endpoint: string, headers: { [key: string]: string } = {}): Promise<ApiResponse> {
     try {
-      const response = await axios.get(endpoint, { headers: this.getHeaders() });
+      const response = await axios.get(endpoint, { headers: { ...this.getHeaders(), ...previewHeadersFor(endpoint), ...headers } });
       return this.handleAxiosResponse(response);
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -102,9 +104,10 @@ class ApiClient {
     }
   }
 
-  async postData(endpoint: string, data: any): Promise<ApiResponse> {
+  /** @param headers Sent as well as the usual ones, e.g. the token that names a booking */
+  async postData(endpoint: string, data: any, headers: { [key: string]: string } = {}): Promise<ApiResponse> {
     try {
-      const response = await axios.post(endpoint, data, { headers: this.getHeaders() });
+      const response = await axios.post(endpoint, data, { headers: { ...this.getHeaders(), ...previewHeadersFor(endpoint), ...headers } });
       return this.handleAxiosResponse(response);
     } catch (error) {
       console.error('Error posting data:', error);

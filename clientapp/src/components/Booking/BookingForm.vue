@@ -24,6 +24,11 @@
         <dt class="font-nav tracking-wide text-caption text-stone">Price</dt>
         <dd class="font-display text-charcoal">{{ formatPrice(session) }}</dd>
       </div>
+      <!-- Only while a deposit is taken online for the session -->
+      <div v-if="session.depositCents">
+        <dt class="font-nav tracking-wide text-caption text-stone">{{ payToBook ? 'Deposit due now' : 'Deposit, once approved' }}</dt>
+        <dd class="font-display text-charcoal">{{ formatCents(session.depositCents) }}</dd>
+      </div>
     </dl>
 
     <v-form ref="formRef" class="booking-fields" validate-on="blur lazy" @submit.prevent="submit">
@@ -191,7 +196,7 @@
         :disabled="submitting"
         class="font-nav tracking-wide text-caption mt-2"
       >
-        Confirm booking
+        {{ payToBook ? 'Continue to payment' : 'Confirm booking' }}
       </v-btn>
     </v-form>
   </v-sheet>
@@ -199,11 +204,13 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { event } from 'vue-gtag'
 import TurnstileWidget from '@/components/_helpers/TurnstileWidget.vue'
 // Policies: import BookingPoliciesDialog from '@/components/Booking/BookingPoliciesDialog.vue'
 import apiClient from '@/api/elysianClient'
-import type { BookingSession } from '@/store/sessions'
+import { depositToBook, type BookingSession } from '@/store/sessions'
+import { CONFIRMATION_PATH, asToken, formatCents, isCheckoutUrl } from '@/utils/bookingStatus'
 import { CONTACT_EMAIL } from '@/utils/contact'
 import { browserTimeZone, formatLongDate, formatPrice, formatTime, timeZoneLabel } from '@/utils/bookingFormat'
 import { MESSAGE_MAX, camelCaseErrors, emailRules, messageRules, nameRules, requiredPhoneRules } from '@/utils/formRules'
@@ -235,6 +242,8 @@ const emit = defineEmits<{
   unavailable: [message: string]
 }>()
 
+const router = useRouter()
+
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 /** Error key (after camelCasing) for a missing or failed Turnstile token, see Elysian's CreateBookingCommand */
 const TURNSTILE_ERROR_KEY = 'turnstileToken'
@@ -242,6 +251,9 @@ const TURNSTILE_ERROR_KEY = 'turnstileToken'
 type FieldName = 'name' | 'email' | 'phone' | 'referralSource' | 'message' | 'policiesAccepted'
 
 const end = computed(() => new Date(props.start.getTime() + props.session.durationMinutes * 60_000))
+
+/** A deposit is paid on Stripe's page to book this session. False unless online deposits are on for the site. */
+const payToBook = computed(() => depositToBook(props.session) !== null)
 
 const form = reactive({
   name: '',
@@ -333,6 +345,23 @@ async function submit() {
     website: form.website,
     turnstileToken: turnstileToken.value,
   })
+
+  // 202: the time is held, and it becomes a booking once the deposit is paid on Stripe's page. Nothing is
+  // booked yet, so nothing here says it is. The form stays locked while the browser leaves, and it only
+  // ever leaves for Stripe's own checkout.
+  if (response.success && response.statusCode === 202) {
+    if (isCheckoutUrl(response.data?.paymentUrl)) {
+      event('begin_checkout', { lead_source: 'booking', session_type: props.session.slug })
+      window.location.assign(response.data.paymentUrl)
+      return
+    }
+    submitting.value = false
+    turnstileRef.value?.reset()
+    turnstileToken.value = ''
+    submitError.value = `Something went wrong starting your payment. Please try again, or email me directly at ${CONTACT_EMAIL}.`
+    return
+  }
+
   submitting.value = false
 
   // Tokens are single use, so every attempt needs a fresh challenge
@@ -341,6 +370,13 @@ async function submit() {
 
   if (response.success) {
     event('generate_lead', { lead_source: 'booking', session_type: props.session.slug })
+    // On a site that takes its deposit online, a booking has a page of its own, where the deposit is later
+    // paid from. Without online deposits the confirmation is shown here, as it always has been.
+    const token = props.session.depositCents ? asToken(response.data?.token) : null
+    if (token) {
+      await router.push({ path: CONFIRMATION_PATH, query: { booking: token } })
+      return
+    }
     emit('booked', response.data as BookingConfirmation)
     return
   }

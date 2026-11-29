@@ -9,6 +9,7 @@ import { createRouter, createWebHistory } from 'vue-router/auto'
 import { setupLayouts } from 'virtual:generated-layouts'
 import { applySeo } from '@/utils/seo'
 import { previewTokenFrom, rememberPreviewToken } from '@/utils/storyPreview'
+import { PREVIEW_PARAMETER, rememberPreviewKey } from '@/utils/paymentsPreview'
 
 import { RouteLocationNormalized } from 'vue-router';
 const router = createRouter({
@@ -28,6 +29,17 @@ router.beforeEach(to => {
   if (!token) return true
   rememberPreviewToken(to.path, token)
   return { path: to.path, query: to.query, hash: '', replace: true }
+})
+
+// The payments preview link arrives as "?paypreview=<key>". The key is kept for this tab and taken out of
+// the address before any page loads, so the sessions are first asked for with it, and it isn't left in the
+// address bar, in history, or in what analytics records.
+router.beforeEach(to => {
+  if (!(PREVIEW_PARAMETER in to.query)) return true
+  rememberPreviewKey(to.query[PREVIEW_PARAMETER])
+  const query = { ...to.query }
+  delete query[PREVIEW_PARAMETER]
+  return { path: to.path, query, hash: to.hash, replace: true }
 })
 
 router.afterEach(to => applySeo(to))

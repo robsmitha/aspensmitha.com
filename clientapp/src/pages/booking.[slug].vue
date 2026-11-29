@@ -100,7 +100,7 @@ meta:
 
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import apiClient from '@/api/elysianClient'
 import SessionSummary from '@/components/Booking/SessionSummary.vue'
 import BookingCalendar from '@/components/Booking/BookingCalendar.vue'
@@ -111,6 +111,7 @@ import BookingUnavailable from '@/components/Booking/BookingUnavailable.vue'
 import { useSessionStore } from '@/store/sessions'
 import { applyPageSeo, SITE_NAME } from '@/utils/seo'
 import { dateKey, paragraphs, parseDateKey } from '@/utils/bookingFormat'
+import { BOOKING_TOKEN_HEADER, CONFIRMATION_PATH, asToken, readBookingStatus } from '@/utils/bookingStatus'
 
 type Availability = {
   slug: string
@@ -125,6 +126,7 @@ type Availability = {
 const MAX_MONTHS_AHEAD = 4
 
 const route = useRoute()
+const router = useRouter()
 const sessions = useSessionStore()
 sessions.load()
 
@@ -293,6 +295,32 @@ async function onConflict(message: string) {
   calendarCard.value?.$el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
+/**
+ * Back from Stripe without paying: the time that was held for the deposit is let go at once, and the client
+ * chooses again. Only ever reached from a checkout, so it does nothing unless online deposits are on.
+ * The token names one booking; it comes off the address as soon as it is read.
+ */
+async function releaseHold() {
+  if (route.query.cancelled === undefined) return
+  const token = asToken(route.query.cancelled)
+  await router.replace({ path: route.path })
+  if (!token) return
+
+  const response = await apiClient.postData('/api/booking/hold/release', null, { [BOOKING_TOKEN_HEADER]: token })
+  const released = readBookingStatus(response.data)
+  // Paid after all (the payment went through as they came back): that is a booking, and it has its own page
+  if (released?.state === 'Confirmed') {
+    await router.replace({ path: CONFIRMATION_PATH, query: { paid: token } })
+    return
+  }
+  if (!response.success) return
+
+  conflictMessage.value = 'No payment was taken, and that time is open again. Choose a time to start over.'
+  // The times were read while it was still held
+  fetchedMonths.clear()
+  if (initialized.value) await fetchMonth(viewYear.value, viewMonth.value)
+}
+releaseHold()
 </script>
 
 <style scoped>
