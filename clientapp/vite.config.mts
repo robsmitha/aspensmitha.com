@@ -68,15 +68,11 @@ function seoPages(): Plugin {
       const indexPath = path.join(outDir, 'index.html')
       if (!fs.existsSync(indexPath)) return
       const index = fs.readFileSync(indexPath, 'utf-8')
-      const swaConfig = JSON.parse(fs.readFileSync(path.resolve(outDir, '../staticwebapp.config.json'), 'utf-8'))
-      const rewrites = new Map((swaConfig.routes as { route: string, rewrite?: string }[]).map(r => [r.route, r.rewrite]))
 
+      // A file for each page, with that page's own tags. The Worker's static assets serve "/weddings" from
+      // "weddings.html" by themselves (html_handling in worker/wrangler.jsonc), so no rewrite rule is needed.
       for (const page of INDEXABLE_PATHS.filter(p => p !== '/')) {
         const file = `${page}.html`
-        // Without the rewrite Azure would serve the SPA fallback (home page tags) instead
-        if (rewrites.get(page) !== file) {
-          throw new Error(`staticwebapp.config.json needs { "route": "${page}", "rewrite": "${file}" }`)
-        }
         const target = path.join(outDir, file)
         fs.mkdirSync(path.dirname(target), { recursive: true })
         fs.writeFileSync(target, fill(index, page))
@@ -223,10 +219,5 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    // TODO: swa proxy does not like ssl
-    // https: {
-    //   pfx: fs.readFileSync('localhost.pfx'),
-    //   passphrase: 'password'
-    // }
   },
 })

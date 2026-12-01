@@ -10,9 +10,9 @@ Act like it:
 - Think through failure modes before writing code: cold starts, partial publishes, cache purges that fail, a 404 on a fixed URL, stale CDN content.
 - Recommend one option and say why. Don't list every possibility.
 
-## Business logic belongs in Elysian
+## Where things live
 
-This repo is a thin host. All feature-rich backend logic goes in the **Elysian** NuGet package (`C:\Users\robsm\Source\Repos\Elysian`), which this site references through `server/ElysianFunctions.csproj`. Other sites reuse Elysian, so anything that isn't specific to Aspen Smitha Photography belongs there.
+This repo is the site: its pages, and the small Cloudflare Worker that serves them. It has no backend of its own. The backend is the shared host in the **elysian-platform** repo (`C:\Users\robsm\Source\repos\elysian-platform`, Function App `elysian-sites`), which every site on the platform uses, and all feature-rich backend logic is in the **Elysian** NuGet package (`C:\Users\robsm\Source\Repos\Elysian`) that the host references. Until 2026-12-01 this repo also held its own Function App host (`server/`) and deployed to an Azure Static Web App; both are retired.
 
 **Put it in Elysian when it is:**
 - A command, query, validator or handler (MediatR request). Use `src/Application/Features/{Feature}/Commands|Queries|Models`.
@@ -24,37 +24,41 @@ This repo is a thin host. All feature-rich backend logic goes in the **Elysian**
 - Entities or migrations. Use `src/Domain` and `src/Migrations`.
 - Tests. Use `tests/Elysian.Tests/{Feature}/`.
 
+**Put it in elysian-platform when it is:**
+- An Azure Function trigger (`functions/*Functions.cs`). It parses the request, calls `mediator.Send(...)` and writes the response. A few lines per endpoint, no business rules.
+- Host wiring, host-only middleware, a Function App setting (which also goes in `infra/main.bicep`), or anything in the shared admin app (`admin/`, live at manage.smithadigital.com).
+- Read that repo's own `CLAUDE.md` first. It also says how to run the whole platform locally; check a backend change there before proposing a commit.
+
 **Keep it in this repo only when it is:**
-- An Azure Function trigger (`server/*Functions.cs`). It parses the request, calls `mediator.Send(...)` and writes the response. Aim for a few lines per endpoint, with no business rules.
-- Host wiring in `server/Program.cs`: calling the `Add…Features` extensions and passing site-specific data (for example `PlacementCatalog.FromEmbeddedResource(...)`).
-- Host-only middleware and small host services in `server/Middleware` and `server/Services` (tenant header, exception mapping, rate limiters, response caches).
-- Site-specific *data*, not logic. For example `clientapp/src/content/placementSlots.json` is embedded in the server and handed to Elysian.
 - The Vue/Vuetify frontend in `clientapp/`.
+- The Worker in `worker/`: it serves the built pages, passes `/api/*` to the shared host as the `aspensmitha` tenant, and sends the old `/admin` addresses to the admin app. It holds no business rules.
+- Site-specific *data*, not logic. `clientapp/src/content/placementSlots.json` and the rest of what this site says about itself are built into `_site/manifest.json`; the backend keeps a copy of that manifest, and the admin app and the image publisher read it from there.
 
 If you are unsure, put it in Elysian and pass site-specific values in through configuration or parameters. Before adding anything new, check whether Elysian already has it under `src/Application/Features/` (Photos, Placements, Stories, Booking, Contact, ContentManagement, …) and extend that instead.
 
 ### Changing Elysian and using it here
 
 1. Work on a feature branch in the Elysian repo. Build and run `dotnet test` there.
-2. Bump the version this site references in `server/ElysianFunctions.csproj`.
-3. To build this site against unpublished Elysian code, `dotnet pack` Elysian with a prerelease version (for example `0.0.50-local.1`) into a scratch folder and add it as a temporary package source. Afterwards, delete that version from `~/.nuget/packages/elysian` so it can't shadow the real release.
+2. Bump the version the shared host references in `elysian-platform/functions/ElysianFunctions.csproj`.
+3. To run the host against unpublished Elysian code, `dotnet pack` Elysian with a prerelease version (for example `0.0.50-local.1`) into a scratch folder and add it as a temporary package source. Afterwards, delete that version from `~/.nuget/packages/elysian` so it can't shadow the real release.
 4. The owner publishes. The Elysian release workflow packs on a `v*.*.*` tag whose commit is on `master`. Don't tag or push releases unless asked.
 
 ## Repo layout
 
-- `clientapp/`: Vue 3 + Vuetify + Vite, deployed to Azure Static Web Apps (www.aspensmithaphotography.com). Yarn. `yarn dev`, `yarn build` (runs `vue-tsc` first), `yarn lint`.
-- `server/`: .NET isolated Azure Functions host (`ElysianFunctions`). `dotnet build server/ElysianFunctions.csproj`.
+- `clientapp/`: Vue 3 + Vuetify + Vite. Yarn. `yarn dev`, `yarn build` (runs `vue-tsc` first), `yarn build:worker` (the build the Worker deploys), `yarn lint`.
+- `worker/`: the `site-aspensmitha` Cloudflare Worker, live at www.aspensmitha.com. `npm run deploy` builds the site and deploys both; a push to `main` does the same (`.github/workflows/deploy-worker.yml`). `_headers` and `_redirects` are the site's response headers and old-address redirects.
 - `docs/plans/`: this site's own design docs. Read `docs/plans/placement-images-cdn.md` before touching image delivery. The plans for the shared platform this site runs on are in the `elysian-platform` repo, under `docs/plans/`.
 - `scripts/`: one-off SQL and PowerShell maintenance scripts.
+- `docker-compose.yml`: the Azurite container (local Azure Storage) that the platform's local setup uses too. Leave it running.
 
 Admin API routes live under `/api/manage/...`, because `admin` is a reserved Functions route prefix.
 
 ## Image delivery: how it works and the rules
 
-- **Host:** `images.aspensmithaphotography.com` is a Cloudflare-proxied (Free plan) custom domain on blob storage `smithaconsultingprod`. There is no R2, Cloudflare Images, Front Door or Cloudflare image transformation. Resizing is done server-side with ImageSharp.
+- **Host:** `images.aspensmitha.com` (the older `images.aspensmithaphotography.com` redirects to it) is a Cloudflare-proxied (Free plan) custom domain on blob storage `smithaconsultingprod`. There is no R2, Cloudflare Images, Front Door or Cloudflare image transformation. Resizing is done server-side with ImageSharp.
 - **Gallery photos:** `photos/{tenant}/{photoId}/v{n}/{width}.webp`. The paths are versioned, so they are immutable and can be cached forever. Never overwrite a versioned file; create a new version.
 - **Home/Portfolio placements:** fixed URLs `placements/{tenant}/{name}-{width}.webp`. The slot list is `clientapp/src/content/placementSlots.json`. Each image is pre-cropped to the slot's ratio, so the page knows width and height without an API call.
-  - Elysian's `PublishPlacementsCommand` publishes them from a queue trigger. It writes every variant first and only then purges Cloudflare.
+  - Elysian's `PublishPlacementsCommand` publishes them from a queue trigger on the shared host. It writes every variant first and only then purges Cloudflare.
   - Edge TTL is 30 days and browser TTL is 5 minutes.
   - A slot is never empty: explicit pick → category photo → `site-default` → a neutral frame. A fixed URL that 404s on the live site is a bug.
   - Never rename a slot's `name`; it is a public URL.
@@ -80,4 +84,4 @@ Admin API routes live under `/api/manage/...`, because `admin` is a reserved Fun
 
 - Don't commit, push, tag or publish packages unless asked. Branch off `main` before committing.
 - Keep existing behavior working. Any image that isn't a site placement, including everything under `photos/`, must keep loading exactly as before.
-- Before you say a change is done: run `yarn build` in `clientapp/` for frontend changes, and `dotnet build` here plus `dotnet test` in Elysian for backend changes.
+- Before you say a change is done: run `yarn build` in `clientapp/` for frontend changes. For backend changes, run `dotnet test` in Elysian, build the host in `elysian-platform`, and check it on the local platform (`npm run dev` there) before proposing a commit.

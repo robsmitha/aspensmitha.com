@@ -1,5 +1,4 @@
 # Old addresses from the previous site, kept so links and search results still land somewhere.
-# Ported from clientapp/staticwebapp.config.json; keep the two in step until the Static Web App is retired.
 # Each address is listed with and without a trailing slash; a rule matches one exact path.
 # Copied into ../clientapp/dist by "npm run build:site".
 
