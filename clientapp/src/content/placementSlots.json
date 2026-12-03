@@ -199,6 +199,18 @@
       "fallbackCategory": "maternity"
     },
     {
+      "key": "portfolio-cover-newborns",
+      "name": "portfolio-cover-newborns-photo1",
+      "ratio": 0.8,
+      "widths": [
+        400,
+        800,
+        1200
+      ],
+      "alt": "Newborn photography by Aspen Smitha, Tallahassee photographer",
+      "fallbackCategory": "newborns"
+    },
+    {
       "key": "portfolio-cover-family",
       "name": "portfolio-cover-family-photo1",
       "ratio": 0.8,

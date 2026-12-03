@@ -76,6 +76,15 @@ export const PORTFOLIO_CATEGORIES: PortfolioCategory[] = [
     hideBookingCopy: true,
   },
   {
+    slug: 'newborns',
+    name: 'Newborns',
+    description: 'Tallahassee Newborn Photographer | Aspen Smitha Photography',
+    bookingLabel: 'newborn session',
+    hasGallery: true,
+    bookingHeading: 'Let’s capture these tiny days.',
+    hideBookingCopy: true,
+  },
+  {
     slug: 'family',
     name: 'Family',
     description: 'Tallahassee Family Photographer | Aspen Smitha Photography',
