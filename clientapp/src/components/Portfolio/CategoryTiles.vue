@@ -1,6 +1,7 @@
 <template>
   <v-container class="py-14 py-md-20">
-    <v-row>
+    <!-- Centred, so a last row that isn't full sits under the middle rather than on the left -->
+    <v-row justify="center">
       <v-col
         v-for="(category, i) in categories"
         :key="category.slug"
@@ -37,7 +38,7 @@ import PlacementPhoto from '@/components/Photo/PlacementPhoto.vue'
 import { PHOTO_SIZES } from '@/utils/photoUrls'
 import { portfolioCoverKey } from '@/utils/sitePlacements'
 
-// The first row (three across on desktop, a 3×3 grid) is on screen right under the heading
+// The first row (three across on desktop) is on screen right under the heading
 const categories = PORTFOLIO_CATEGORIES
 </script>
 

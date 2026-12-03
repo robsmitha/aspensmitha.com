@@ -249,6 +249,7 @@ const OTHER_SESSION_TYPE = 'Other - Please specify'
 const SINGULAR_SESSION_TYPES: Record<string, string> = {
   Engagements: 'Engagement',
   Weddings: 'Wedding',
+  Newborns: 'Newborn',
   Seniors: 'Senior',
   Grads: 'Grad',
   Events: 'Event',

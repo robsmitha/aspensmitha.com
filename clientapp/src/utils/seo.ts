@@ -38,6 +38,7 @@ export const CATEGORY_SEARCH_TERMS: Record<string, string> = {
   engagements: 'Engagement',
   weddings: 'Wedding',
   maternity: 'Maternity',
+  newborns: 'Newborn',
   family: 'Family',
   seniors: 'Senior Portrait',
   grads: 'Graduation',
