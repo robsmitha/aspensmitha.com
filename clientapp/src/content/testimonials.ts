@@ -1,4 +1,9 @@
-/** Client reviews shown in the home page Testimonials slider, in order. */
+/**
+ * Client reviews shown in the home page Testimonials section, in order: one
+ * envelope each, so keep it to a handful. The letters have a fixed height
+ * (`--letter-h` in Testimonial.vue); a quote of up to about 300 characters
+ * fits on a 320px-wide phone. Check a longer one there before adding it.
+ */
 export interface Testimonial {
   quote: string
   /** First name; leave out to show only the session type */
