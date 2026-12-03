@@ -12,6 +12,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 import * as fs from 'fs';
 import * as path from 'node:path'
+import { ServerResponse } from 'node:http'
 import { INDEXABLE_PATHS, renderSeoBody, renderSeoHead, renderSitemap } from './src/utils/seo'
 import { PLACEMENT_SLOTS, SITE_DEFAULT_PLACEMENT, placementPreloadTag, placementSlot } from './src/utils/placementImages'
 import { HERO_PRELOAD, HERO_SHOWCASE_PLACEMENTS, SITE_PLACEMENTS } from './src/utils/sitePlacements'
@@ -127,9 +128,75 @@ function checkPlacementSlots () {
   }
 }
 
+/**
+ * Where /api goes while developing (`yarn dev`); the built site has no proxy, the Worker does this job.
+ *
+ *  - yarn dev       the Elysian host on this machine (elysian-platform: npm run dev:host), as this site's
+ *                   tenant. It trusts local callers without an edge credential, in Development only.
+ *  - yarn dev:live  the live site's API, for real photos and stories. Reads only: a form sent from here
+ *                   would otherwise email Aspen or hold a real booking slot.
+ */
+const DEV_TENANT = 'aspensmitha'
+const LOCAL_HOST = 'http://127.0.0.1:7071'
+const LIVE_SITE = 'https://www.aspensmitha.com'
+
+function devApi (): Plugin {
+  const live = process.env.DEV_API === 'live'
+  const target = live ? LIVE_SITE : LOCAL_HOST
+
+  // In the { KEY: [messages] } shape ApiClient shows for a 503, so the reason appears on the page too
+  const unavailable = (res: ServerResponse, message: string) => {
+    if (res.headersSent || res.writableEnded) return
+    res.writeHead(503, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ DEV_API: [message] }))
+  }
+
+  return {
+    name: 'dev-api',
+    apply: 'serve',
+    config: () => ({
+      server: {
+        proxy: {
+          '/api': {
+            target,
+            changeOrigin: true,
+            configure: proxy => {
+              proxy.on('proxyReq', (proxyReq, req) => {
+                if (live) return
+                // What the Worker sets when deployed
+                proxyReq.setHeader('X-Tenant', DEV_TENANT)
+                if (req.headers.host) proxyReq.setHeader('X-Forwarded-Host', req.headers.host)
+              })
+              proxy.on('error', (_error, _req, res) => {
+                if (!(res instanceof ServerResponse)) return
+                unavailable(res, live
+                  ? `${LIVE_SITE} did not answer.`
+                  : `The Elysian host is not running on ${LOCAL_HOST}. Start it in elysian-platform: npm run dev:host`)
+              })
+            },
+          },
+        },
+      },
+    }),
+    configureServer (server) {
+      if (live) {
+        server.middlewares.use('/api', (req, res, next) => {
+          if (req.method === 'GET' || req.method === 'HEAD') return next()
+          server.config.logger.warn(`[dev:live] refused ${req.method} /api${req.url}: reads only against the live site`)
+          unavailable(res, 'Not sent: yarn dev:live only reads from the live site. Use yarn dev with the local host to try forms.')
+        })
+      }
+      server.httpServer?.once('listening', () => {
+        server.config.logger.info(`  /api -> ${target}${live ? ' (reads only)' : ` as tenant "${DEV_TENANT}"`}`)
+      })
+    },
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
+    devApi(),
     VueRouter(),
     seoPages(),
     // Do not pass `layoutsDirs` even though it's just the default ('src/layouts'):

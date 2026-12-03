@@ -49,6 +49,10 @@ If you are unsure, put it in Elysian and pass site-specific values in through co
 - `worker/`: the `site-aspensmitha` Cloudflare Worker, live at www.aspensmitha.com. `npm run deploy` builds the site and deploys both; a push to `main` does the same (`.github/workflows/deploy-worker.yml`). `_headers` and `_redirects` are the site's response headers and old-address redirects.
 - `docs/plans/`: this site's own design docs. Read `docs/plans/placement-images-cdn.md` before touching image delivery. The plans for the shared platform this site runs on are in the `elysian-platform` repo, under `docs/plans/`.
 - `scripts/`: one-off SQL and PowerShell maintenance scripts.
+
+## Running locally
+
+`yarn dev` in `clientapp/` serves the site with hot reload at http://localhost:3000 and forwards `/api` to the Elysian host on this machine (start it in `elysian-platform` with `npm run dev:host`, or everything with `npm run dev`) as the `aspensmitha` tenant. `yarn dev:live` forwards `/api` to www.aspensmitha.com instead, for real content, and refuses anything but GET/HEAD so a form can't reach Aspen or hold a real booking. The proxy is the `devApi` plugin in `vite.config.mts`; it exists only in the dev server. Placement images come from the live CDN in both modes. The local host fails to start if the `aspensmitha-azurite` container is stopped: `docker compose up -d azurite` here first.
 - `docker-compose.yml`: the Azurite container (local Azure Storage) that the platform's local setup uses too. Leave it running.
 
 Admin API routes live under `/api/manage/...`, because `admin` is a reserved Functions route prefix.

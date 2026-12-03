@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "dev": "cross-env NODE_OPTIONS='--no-warnings' vite",
+    "dev:live": "cross-env NODE_OPTIONS='--no-warnings' DEV_API=live vite",
     "build": "vue-tsc --noEmit && vite build",
     "build:worker": "vue-tsc --noEmit && vite build --mode worker",
     "preview": "vite preview",
