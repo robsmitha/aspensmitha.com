@@ -7,8 +7,8 @@ meta:
   <Hero />
   <Intro />
   <Specialties />
-  <InstagramFeed />
   <Testimonial />
+  <InstagramFeed />
   <CallToAction />
 </template>
 
