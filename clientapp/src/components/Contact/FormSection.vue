@@ -163,6 +163,27 @@
             ></v-text-field>
           </template>
 
+          <label for="contact-social" class="font-nav tracking-wide text-caption text-charcoal field-label">
+            {{ SOCIAL_HANDLE_LABEL }}
+          </label>
+          <v-text-field
+            id="contact-social"
+            v-model="form.socialHandle"
+            :rules="socialHandleRules"
+            :error-messages="fieldErrors.socialHandle"
+            :hint="SOCIAL_HANDLE_HINT"
+            persistent-hint
+            variant="outlined"
+            color="blush"
+            rounded="0"
+            :placeholder="SOCIAL_HANDLE_PLACEHOLDER"
+            :maxlength="SOCIAL_HANDLE_MAX"
+            autocapitalize="off"
+            spellcheck="false"
+            class="font-display social-field mb-6"
+            @update:model-value="fieldErrors.socialHandle = []"
+          ></v-text-field>
+
           <label for="contact-message" class="font-nav tracking-wide text-caption text-charcoal field-label">
             Please provide as much information about your inquiry as possible *
           </label>
@@ -239,6 +260,7 @@ import { CONTACT_EMAIL } from '@/utils/contact'
 import { MESSAGE_MAX, camelCaseErrors, emailRules, maxLength, messageRules, nameRules, requiredPhoneRules, required, type Rule } from '@/utils/formRules'
 import { useSessionStore } from '@/store/sessions'
 import { OTHER_REFERRAL_SOURCE, REFERRAL_SOURCES, referralOtherRules, referralSourceRules, referralSourceValue } from '@/utils/referralSources'
+import { SOCIAL_HANDLE_HINT, SOCIAL_HANDLE_LABEL, SOCIAL_HANDLE_MAX, SOCIAL_HANDLE_PLACEHOLDER, socialHandleRules, socialHandleValue } from '@/utils/socialHandle'
 
 const photos = usePhotoStore()
 // Not a reserved CDN placement, so this still reads /api/portfolio (load() shares one request)
@@ -261,7 +283,7 @@ const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 /** Error key (after camelCasing) for a missing or failed Turnstile token, see Elysian's SendContactMessageCommand */
 const TURNSTILE_ERROR_KEY = 'turnstileToken'
 
-type FieldName = 'name' | 'email' | 'phone' | 'subject' | 'subjectOther' | 'referralSource' | 'message'
+type FieldName = 'name' | 'email' | 'phone' | 'subject' | 'subjectOther' | 'referralSource' | 'socialHandle' | 'message'
 
 const emptyForm = () => ({
   name: '',
@@ -271,6 +293,7 @@ const emptyForm = () => ({
   subjectOther: '',
   referralSource: '',
   referralOther: '',
+  socialHandle: '',
   message: '',
   website: '',
 })
@@ -278,7 +301,7 @@ const emptyForm = () => ({
 const form = reactive(emptyForm())
 
 // Mirrors the server-side limits on Elysian's SendContactMessageCommand; the server re-validates everything
-const rules: Record<Exclude<FieldName, 'referralSource'>, Rule[]> = {
+const rules: Record<Exclude<FieldName, 'referralSource' | 'socialHandle'>, Rule[]> = {
   name: nameRules,
   email: emailRules,
   phone: requiredPhoneRules,
@@ -336,6 +359,7 @@ const fieldErrors = reactive<Record<FieldName, string[]>>({
   subject: [],
   subjectOther: [],
   referralSource: [],
+  socialHandle: [],
   message: [],
 })
 
@@ -385,6 +409,7 @@ async function submit() {
     phone: form.phone.trim(),
     subject,
     referralSource: referralSourceValue(form.referralSource, form.referralOther),
+    socialHandle: socialHandleValue(form.socialHandle),
     message: form.message.trim(),
     website: form.website,
     turnstileToken: turnstileToken.value,
@@ -482,6 +507,17 @@ async function submit() {
 .contact-form :deep(.v-field__input) {
   font-family: var(--font-display);
   font-size: 1.0625rem;
+}
+
+/* The "why I ask" line under the Instagram field: in the form's voice, flush with the label above */
+.social-field :deep(.v-input__details) {
+  padding-inline: 0;
+}
+
+.social-field :deep(.v-messages__message) {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 
 .contact-honeypot {
