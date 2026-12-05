@@ -124,6 +124,27 @@
           ></v-text-field>
         </template>
 
+      <label for="booking-social" class="font-nav tracking-wide text-caption text-stone field-label">
+        {{ SOCIAL_HANDLE_LABEL }}
+      </label>
+      <v-text-field
+        id="booking-social"
+        v-model="form.socialHandle"
+        :rules="socialHandleRules"
+        :error-messages="fieldErrors.socialHandle"
+        :hint="SOCIAL_HANDLE_HINT"
+        persistent-hint
+        variant="outlined"
+        color="blush"
+        rounded="0"
+        :placeholder="SOCIAL_HANDLE_PLACEHOLDER"
+        :maxlength="SOCIAL_HANDLE_MAX"
+        autocapitalize="off"
+        spellcheck="false"
+        class="font-display social-field mb-6"
+        @update:model-value="fieldErrors.socialHandle = []"
+      ></v-text-field>
+
       <label for="booking-message" class="font-nav tracking-wide text-caption text-stone field-label">
         Tell me about your session
       </label>
@@ -215,6 +236,7 @@ import { CONTACT_EMAIL } from '@/utils/contact'
 import { browserTimeZone, formatLongDate, formatPrice, formatTime, timeZoneLabel } from '@/utils/bookingFormat'
 import { MESSAGE_MAX, camelCaseErrors, emailRules, messageRules, nameRules, requiredPhoneRules } from '@/utils/formRules'
 import { OTHER_REFERRAL_SOURCE, REFERRAL_SOURCES, referralOtherRules, referralSourceRules, referralSourceValue } from '@/utils/referralSources'
+import { SOCIAL_HANDLE_HINT, SOCIAL_HANDLE_LABEL, SOCIAL_HANDLE_MAX, SOCIAL_HANDLE_PLACEHOLDER, socialHandleRules, socialHandleValue } from '@/utils/socialHandle'
 
 export interface BookingConfirmation {
   slug: string
@@ -248,7 +270,7 @@ const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY
 /** Error key (after camelCasing) for a missing or failed Turnstile token, see Elysian's CreateBookingCommand */
 const TURNSTILE_ERROR_KEY = 'turnstileToken'
 
-type FieldName = 'name' | 'email' | 'phone' | 'referralSource' | 'message' | 'policiesAccepted'
+type FieldName = 'name' | 'email' | 'phone' | 'referralSource' | 'socialHandle' | 'message' | 'policiesAccepted'
 
 const end = computed(() => new Date(props.start.getTime() + props.session.durationMinutes * 60_000))
 
@@ -261,6 +283,7 @@ const form = reactive({
   phone: '',
   referralSource: '',
   referralOther: '',
+  socialHandle: '',
   message: '',
   policiesAccepted: false,
   website: '',
@@ -288,6 +311,7 @@ const fieldErrors = reactive<Record<FieldName, string[]>>({
   email: [],
   phone: [],
   referralSource: [],
+  socialHandle: [],
   message: [],
   policiesAccepted: [],
 })
@@ -337,6 +361,7 @@ async function submit() {
     email: form.email.trim(),
     phone: form.phone.trim(),
     referralSource: referralSourceValue(form.referralSource, form.referralOther),
+    socialHandle: socialHandleValue(form.socialHandle),
     message: form.message.trim(),
     // Policies: the checkbox is turned off for now, but Elysian's CreateBookingCommand still requires true.
     // Switch back to form.policiesAccepted when the checkbox returns.
@@ -448,6 +473,17 @@ async function submit() {
 .booking-fields :deep(.v-field__input) {
   font-family: var(--font-display);
   font-size: 1.0625rem;
+}
+
+/* The "why I ask" line under the Instagram field: in the form's voice, flush with the label above */
+.social-field :deep(.v-input__details) {
+  padding-inline: 0;
+}
+
+.social-field :deep(.v-messages__message) {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 
 .booking-policies :deep(.v-label) {
