@@ -1,0 +1,3 @@
+# Copy to .dev.vars (ignored) for npm run dev:local. Not a secret: the Elysian host on this machine trusts local
+# callers in Development and ignores this value. The deployed Worker's credential is a Worker secret.
+ELYSIAN_EDGE_CREDENTIAL=local.development

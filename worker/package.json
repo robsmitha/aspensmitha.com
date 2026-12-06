@@ -2,14 +2,16 @@
   "name": "site-aspensmitha",
   "private": true,
   "type": "module",
-  "description": "The Cloudflare Worker that serves aspensmithaphotography.com: static pages from ../clientapp/dist, /api forwarded to the shared backend.",
+  "description": "The Cloudflare Worker that serves aspensmithaphotography.com: static pages from ../clientapp/dist, client galleries at /g/, /api forwarded to the shared backend.",
   "scripts": {
-    "build:site": "yarn --cwd ../clientapp build:worker && node -e \"for (const f of ['_headers','_redirects']) require('fs').copyFileSync(f,'../clientapp/dist/'+f)\"",
+    "build:site": "yarn --cwd ../clientapp build:worker && node -e \"for (const f of ['_headers','_redirects']) require('fs').copyFileSync(f,'../clientapp/dist/'+f)\" && client-gallery-assets ../clientapp/dist",
     "deploy": "npm run build:site && wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "dev:local": "npm run build:site && wrangler dev --env dev --port 8791"
   },
   "dependencies": {
-    "@robsmitha/site-edge": "^0.1.0"
+    "@robsmitha/client-gallery": "^0.1.0",
+    "@robsmitha/site-edge": "^0.2.1"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
