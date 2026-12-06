@@ -18,8 +18,9 @@
     "directory": "../clientapp/dist",
     "binding": "ASSETS",
     // Pages, scripts and images that exist are served straight from static assets, so nothing sits between
-    // the browser and the page. The Worker runs for the API and for paths with no file behind them.
-    "run_worker_first": ["/api/*"],
+    // the browser and the page. The Worker runs for the API, for client galleries (/g/) and for paths with no
+    // file behind them.
+    "run_worker_first": ["/api/*", "/g/*"],
     // /contact serves contact.html, /portfolio/weddings serves portfolio/weddings.html: the prerendered pages
     "html_handling": "auto-trailing-slash",
     // A path with no file behind it goes to the Worker, which serves the app for app routes (a story, a
@@ -28,10 +29,53 @@
     "not_found_handling": "none"
   },
 
+  // Client galleries (/g/{slug}) are drawn here by the gallery's own package, as on every shared-template site.
+  // A gallery's page is cached at the edge per deploy, which is what the version metadata is for.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+
+  // The edge store Elysian publishes each client gallery's head to, shared by every site on the platform. This
+  // Worker only reads it, and only this tenant's keys (gallery:aspensmitha:...); a head for another tenant is
+  // refused by the gallery's code. A gallery opens without waiting on the backend.
+  "kv_namespaces": [{ "binding": "SITES", "id": "1fbfca40f1f2414194dffff62c1537f4" }],
+
+  // The same limits as every shared-template site, per visitor: forms a gallery page sends (ten a minute),
+  // downloads asked for (sixty) and hearts pressed (sixty). Required: a gallery won't open without them.
+  "ratelimits": [
+    { "name": "FORM_LIMITER", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "DOWNLOAD_LIMITER", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
+    { "name": "FAVORITE_LIMITER", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } }
+  ],
+
   "vars": {
-    "ELYSIAN_ORIGIN": "https://elysian-sites.azurewebsites.net"
+    "ELYSIAN_ORIGIN": "https://elysian-sites.azurewebsites.net",
+    // The platform's images host: a gallery's photos (signed addresses) and its cover
+    "IMAGES_ORIGIN": "https://images.smithadigital.com",
+    // The admin app, the one place a gallery's preview may be shown in a frame
+    "ADMIN_ORIGIN": "https://manage.smithadigital.com"
   },
 
   // ELYSIAN_EDGE_CREDENTIAL is a secret: npx wrangler secret put ELYSIAN_EDGE_CREDENTIAL
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+
+  // npm run dev:local: this Worker on this machine, against the Elysian host on this machine (elysian-platform:
+  // npm run dev). Never deployed. The host trusts local callers in Development, so .dev.vars holds only the
+  // placeholder credential in .dev.vars.example.
+  "env": {
+    "dev": {
+      "kv_namespaces": [{ "binding": "SITES", "id": "2f4d385dc4ab4b2f9d929837ba2ee92e", "remote": true }],
+      "ratelimits": [
+        { "name": "FORM_LIMITER", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+        { "name": "DOWNLOAD_LIMITER", "namespace_id": "2002", "simple": { "limit": 60, "period": 60 } },
+        { "name": "FAVORITE_LIMITER", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } }
+      ],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      "vars": {
+        "ELYSIAN_ORIGIN": "http://127.0.0.1:7071",
+        // Local storage (Azurite) for covers; private gallery photos come from the images Worker on this machine
+        "IMAGES_ORIGIN": "http://127.0.0.1:10000/devstoreaccount1",
+        "GALLERY_IMAGES_ORIGIN": "http://localhost:8790",
+        "ADMIN_ORIGIN": "http://localhost:5280"
+      }
+    }
+  }
 }

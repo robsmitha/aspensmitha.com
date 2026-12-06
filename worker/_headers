@@ -5,6 +5,10 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The client gallery's script, styles and fonts, copied from its package: their names carry a hash too
+/_t/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
